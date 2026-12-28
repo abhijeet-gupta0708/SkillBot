@@ -874,6 +874,36 @@ class DocsTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(docs.find(question)[0].repo, "SocialShareButton", question)
             self.assertEqual(docs.find("zzz qqq"), [])
 
+    def test_find_fills_remaining_budget_after_large_passages(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "Org" / "Demo"
+            root.mkdir(parents=True)
+            (root / "README.md").write_text(
+                "# Demo\n"
+                "## Alpha\n" + ("install alpha details " * 70) + "\n\n"
+                "## Beta\n" + ("install beta details " * 70) + "\n\n"
+                "## Gamma\n" + ("install gamma details " * 70) + "\n\n"
+                "## Delta\n" + ("install delta details " * 70) + "\n\n"
+                "## Epsilon\n" + ("install epsilon details " * 70) + "\n\n"
+                "## Zeta\n" + ("install zeta details " * 70) + "\n\n"
+                "## Eta\n" + ("install eta details " * 70) + "\n\n"
+                "## Theta\n" + ("install theta details " * 70) + "\n\n"
+                "## Iota\n" + ("install iota details " * 70) + "\n\n"
+                "## Kappa\n" + ("install kappa details " * 70) + "\n\n"
+                "## Lambda\n" + ("install lambda details " * 70) + "\n\n"
+                "## Mu\n" + ("install mu details " * 70) + "\n\n"
+                "## Small\ninstall nugget\n",
+                encoding="utf-8",
+            )
+            docs = Docs(Path(folder), "Org", [{"name": "Demo", "branch": "main"}])
+
+            chosen = docs.find("install", max_chars=7000)
+
+            self.assertTrue(any("install nugget" in part.text for part in chosen))
+            self.assertLessEqual(sum(len(part.text) for part in chosen), 7000)
+            self.assertLessEqual(len(chosen), 12)
+
+
     async def test_answer_limits(self):
         class Long:
             async def chat(self, *_):

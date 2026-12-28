@@ -183,8 +183,12 @@ class Docs:
                 ranked.append((-score, i))
 
         chosen, used = [], 0
-        for _, i in sorted(ranked)[:12]:
-            if used + len(self.parts[i].text) <= max_chars:
-                chosen.append(self.parts[i])
-                used += len(self.parts[i].text)
+        for _, i in sorted(ranked):
+            if len(chosen) >= 12:
+                break
+            size = len(self.parts[i].text)
+            if used + size > max_chars:
+                continue
+            chosen.append(self.parts[i])
+            used += size
         return chosen
